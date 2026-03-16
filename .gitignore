@@ -1,0 +1,12 @@
+# Virtual environments
+venv/
+env/
+.env
+
+# Python caches
+__pycache__/
+*.pyc
+
+# DeepFace caches
+~/.deepface/
+.deepface/
