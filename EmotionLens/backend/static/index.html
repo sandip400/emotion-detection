@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EmotionLens — Real-Time AI Emotion Analytics</title>
+    <meta name="description" content="Capture your camera and analyze your emotions in real-time with DeepFace AI.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="logo-emoji">🧠</span>
+                <div class="logo-text">
+                    <h1>EmotionLens</h1>
+                    <p class="subtitle">Real-Time AI Facial Emotion Analytics</p>
+                </div>
+            </div>
+            <div class="status-panel">
+                <span class="pulse-dot paused" id="status-pulse"></span>
+                <span class="status-text" id="status-label">PAUSED</span>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <main class="dashboard-grid">
+            
+            <!-- LEFT SECTION: Camera & Session Stats -->
+            <section class="grid-left">
+                
+                <!-- CAMERA BOX -->
+                <div class="glass-card camera-card">
+                    <div class="card-header">
+                        <h2>📷 Live Camera Feed</h2>
+                        <div class="badge" id="camera-fps-badge">0.0 FPS</div>
+                    </div>
+                    
+                    <div class="video-wrapper">
+                        <!-- Camera active canvas and underlying video element -->
+                        <video id="webcam-stream" autoplay playsinline muted></video>
+                        <canvas id="overlay-canvas"></canvas>
+                        
+                        <!-- Standby overlay shown when not running -->
+                        <div class="standby-overlay" id="standby-overlay">
+                            <span class="standby-icon">▶️</span>
+                            <p>Click "Start Analysis" below to begin</p>
+                        </div>
+                        
+                        <!-- Backend loading pre-warm overlay -->
+                        <div class="standby-overlay hidden" id="loading-overlay">
+                            <div class="spinner"></div>
+                            <p id="loading-text">Initializing DeepFace AI Model...</p>
+                        </div>
+                    </div>
+
+                    <div class="camera-controls">
+                        <div class="control-row selector-row">
+                            <label for="select-camera">Camera Input:</label>
+                            <select id="select-camera" class="custom-select">
+                                <option value="">Loading cameras...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="control-row action-row">
+                            <button id="btn-start" class="btn btn-primary">
+                                <span class="btn-icon">▶️</span> Start Analysis
+                            </button>
+                            <button id="btn-stop" class="btn btn-secondary" disabled>
+                                <span class="btn-icon">⏹️</span> Stop
+                            </button>
+                        </div>
+                        
+                        <div class="control-row slider-row">
+                            <div class="slider-labels">
+                                <label for="slider-interval">Analysis Frequency (Interval):</label>
+                                <span id="val-interval">300 ms</span>
+                            </div>
+                            <input type="range" id="slider-interval" min="100" max="1500" step="50" value="300">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI METRICS CARD -->
+                <div class="glass-card metrics-card">
+                    <div class="card-header">
+                        <h2>📊 Session Metrics</h2>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-box">
+                            <span class="metric-title">Session Time</span>
+                            <span class="metric-value" id="metric-timer">00:00</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-title">Frames Analyzed</span>
+                            <span class="metric-value" id="metric-frames">0</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-title">Avg Latency</span>
+                            <span class="metric-value" id="metric-latency">0 ms</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-title">Peak Emotion</span>
+                            <span class="metric-value" id="metric-peak">—</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT SECTION: Confidence Charts & History Log -->
+            <section class="grid-right">
+                
+                <!-- CONFIDENCE CHART CARD -->
+                <div class="glass-card chart-card">
+                    <div class="card-header">
+                        <h2>📈 Emotion Confidence Levels</h2>
+                        <div class="badge dominant-badge" id="dominant-emotion-badge">NEUTRAL</div>
+                    </div>
+                    
+                    <div class="chart-container" id="chart-bars-container">
+                        <!-- Bars will be inserted dynamically by JS to guarantee precise styles and heights -->
+                        <div class="emotion-bar-row" data-emotion="happy">
+                            <div class="bar-info">
+                                <span class="emotion-label">😊 Happy</span>
+                                <span class="bar-percentage" id="score-happy">0.0%</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill happy" id="fill-happy" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="emotion-bar-row" data-emotion="sad">
+                            <div class="bar-info">
+                                <span class="emotion-label">😢 Sad</span>
+                                <span class="bar-percentage" id="score-sad">0.0%</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill sad" id="fill-sad" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="emotion-bar-row" data-emotion="angry">
+                            <div class="bar-info">
+                                <span class="emotion-label">😠 Angry</span>
+                                <span class="bar-percentage" id="score-angry">0.0%</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill angry" id="fill-angry" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="emotion-bar-row" data-emotion="surprise">
+                            <div class="bar-info">
+                                <span class="emotion-label">😲 Surprise</span>
+                                <span class="bar-percentage" id="score-surprise">0.0%</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill surprise" id="fill-surprise" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="emotion-bar-row" data-emotion="fear">
+                            <div class="bar-info">
+                                <span class="emotion-label">😨 Fear</span>
+                                <span class="bar-percentage" id="score-fear">0.0%</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill fear" id="fill-fear" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="emotion-bar-row" data-emotion="disgust">
+                            <div class="bar-info">
+                                <span class="emotion-label">🤮 Disgust</span>
+                                <span class="bar-percentage" id="score-disgust">0.0%</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill disgust" id="fill-disgust" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="emotion-bar-row" data-emotion="neutral">
+                            <div class="bar-info">
+                                <span class="emotion-label">😐 Neutral</span>
+                                <span class="bar-percentage" id="score-neutral">0.0%</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill neutral" id="fill-neutral" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EMOTION HISTORY LOG CARD -->
+                <div class="glass-card history-card">
+                    <div class="card-header">
+                        <h2>📋 Emotion History Log</h2>
+                        <div class="header-actions">
+                            <button id="btn-export" class="btn btn-small" disabled>📤 Export JSON</button>
+                            <button id="btn-clear" class="btn btn-small btn-danger" disabled>🗑️ Clear</button>
+                        </div>
+                    </div>
+                    
+                    <div class="history-table-wrapper">
+                        <table class="history-table" id="history-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Dominant Emotion</th>
+                                    <th>Confidence</th>
+                                    <th>Latency</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-rows">
+                                <tr id="no-history-placeholder">
+                                    <td colspan="4" class="empty-table-text">No emotional entries captured yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="app-footer-bar">
+            <p>Powered by DeepFace · FastAPI · Vanilla HTML5/CSS3/JS · Antigravity Premium Design</p>
+            <p class="copyright">© 2026 Unilox Academy | Project ID: UNLX-EMO-2025-DEC-5044795</p>
+        </footer>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
